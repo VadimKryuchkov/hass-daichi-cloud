@@ -243,6 +243,25 @@ def test_invalid_categories_are_rejected(tmp_path: Path, given: str, problem: st
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize(
+    ("title", "namespace"),
+    [
+        ("The Tibber Integration for Prices", "TibberPrices"),
+        ("Tibber-Integration", "Tibber"),
+        ("smart_home (beta)", "SmartHomeBeta"),
+        ("Bob's Energy", "BobsEnergy"),
+        ("Bob’s Energy", "BobsEnergy"),
+        ("The Integration", "MyIntegration"),
+    ],
+)
+def test_the_namespace_suggestion_drops_filler_words(tmp_path: Path, title: str, namespace: str) -> None:
+    """Filler words go whatever their case or punctuation, also on a Mac, whose sed has no word boundaries."""
+    result = _initialize_function(tmp_path, "2026.11.0", "generate_namespace_from_title", title)
+
+    assert result.stdout == namespace
+
+
+@pytest.mark.unit
 def test_categories_are_written_in_hassfest_key_order(tmp_path: Path) -> None:
     """Commas or spaces both work, the primary category stays first, and the manifest keys stay sorted."""
     checked = _initialize_function(tmp_path, "2026.11.0", "category_tool", "check", "energy.ev_charging, climate")
@@ -320,3 +339,16 @@ def test_a_hacs_entry_without_a_repository_is_a_conflict(tmp_path: Path) -> None
     result = _domain_check(tmp_path, "nameless", "someone/fork")
     assert result.returncode != 0
     assert "(no repository named)" in result.stdout + result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("namespace", "valid"),
+    [("SampleDevice", True), ("Contest", True), ("TestInit", False), ("Testo", False), ("Test", False)],
+)
+def test_a_namespace_pytest_would_collect_is_rejected(tmp_path: Path, namespace: str, *, valid: bool) -> None:
+    """Pytest collects every class named Test*, so a prefix starting with Test breaks the integration's test run."""
+    result = _initialize_function(tmp_path, "2026.10.0", "validate_namespace", namespace)
+
+    assert (result.returncode == 0) is valid, result.stdout + result.stderr
+    assert ("must not start with 'Test'" in result.stdout + result.stderr) is not valid
