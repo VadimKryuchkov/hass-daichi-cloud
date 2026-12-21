@@ -116,7 +116,8 @@ Adding or renaming a skill means touching these:
 There is no generator. In this blueprint, `script/skills-check` verifies both directions: every skill directory is
 linked from both files, and every skill link in them resolves. In an initialized repository, `AGENTS.md` is owned by
 that repository and excluded from template sync, so the checker requires new synchronized skills only in the skills
-README; it still verifies that every existing link in `AGENTS.md` resolves. It cannot check that the "Use when" text
+README, and takes a project's own skill — a prefix the blueprint does not ship — from either catalogue, since every sync
+replaces the README; it still verifies that every existing link in `AGENTS.md` resolves. It cannot check that the "Use when" text
 is any good.
 
 No other file carries a catalogue, and none should. Codex, Copilot and OpenCode read `AGENTS.md` natively, and
@@ -151,8 +152,21 @@ only their maintainer can take. When a change needs either — a new section in 
 [`blueprint-update/references/manual-steps.md`](../blueprint-update/references/manual-steps.md) in the same change:
 an id, the date, a check that passes once it is done, and what to do and why. A watched file's diff alone is not
 enough when the change is easy to miss or needs a decision; the entry is what puts it in front of the developer.
+The check also runs in each repository's CI, on its sync pull request: a single line that only reads the checkout.
+`script/.lib/manual_steps.py` leaves one that calls `gh` or a lint or test script unchecked there; extend
+`NEEDS_MORE_THAN_A_CHECKOUT` for another command that needs a token or the development tools.
 `script/blueprint-update` watches its files through `WATCHED` in `script/.lib/blueprint_update.py` — extend that list
 when the blueprint starts maintaining another excluded file.
+
+## When the blueprint needs a newer Home Assistant
+
+`BLUEPRINT_FLOOR` in `script/ha-version-sync` is the oldest Home Assistant the synced scripts, skills and instructions
+still work with. Raise it only when a synced change stops working on the current floor — an API that a rule now
+requires, a test fixture an older release lacks — never just because Home Assistant released; Renovate moves the
+blueprint's own minimum. Raise it in that change, with an entry in
+[`blueprint-update/references/manual-steps.md`](../blueprint-update/references/manual-steps.md) whose check is
+`script/ha-version-sync` and which names what needs the new floor. A project below it then gets a failing sync pull
+request that says why, and either raises its minimum or accepts the new floor.
 
 ## After a Home Assistant version bump
 
